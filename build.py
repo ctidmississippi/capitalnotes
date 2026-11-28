@@ -146,6 +146,7 @@ ELECTIONS = [
     ("2026-12-01", "Georgia General/Special Election Runoff", "Georgia", "https://sos.ga.gov/sites/default/files/forms/2026%20Election%20Calendar%20Summary.pdf"),
     ("2026-12-01", "General/Special Election Runoff (judges, school boards)", "Mississippi", "https://www.sos.ms.gov/content/documents/elections/2026%20Elections%20Calendar.pdf"),
     ("2026-12-12", "Local runoff elections from the Nov. 3 uniform date", "Texas", "https://www.sos.texas.gov/elections/laws/advisory2026-27-dec-12-runoff-election-law-calendar.shtml"),
+    ("2026-12-12", "U.S. House open general election (runoff)", "Louisiana", "https://www.sos.la.gov/elections-voting/types-of-elections"),
     ("2027-02-06", "Special primary: state House districts 77 and 103", "Louisiana", "https://www.sos.la.gov/elections-voting/ways-to-vote"),
     ("2027-05-18", "Primary election", "Kentucky", "https://elect.ky.gov/Voters/Pages/Voting-In-Person-and-By-Mail.aspx"),
     ("2027-08-03", "Primary election", "Mississippi", "https://www.sos.ms.gov/sites/default/files/publications/State%20&%20County%20Officials_2026.pdf"),
