@@ -156,18 +156,48 @@ ELECTIONS = [
     ("2028-11-07", "U.S. presidential election", "Nationwide", "https://www.usa.gov/presidential-election-process"),
 ]
 
+# (date, what, where, source url, is_g20, optional label). G20 countries show once their election is
+# within a year; all other countries show once it is within 90 days. Past dates drop off automatically.
+WORLD_ELECTIONS = [
+    ("2026-11-29", "General election (Congress and Senate)", "Spain", "https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/interior/paginas/guia-dudas-elecciones-generales-29n.aspx", True),
+    ("2026-12-05", "Presidential election", "The Gambia", "https://iec.gm/author/iec/", False),
+    ("2027-01-16", "Presidential and National Assembly elections", "Nigeria", "https://www.inecnigeria.org/elections/calendar", False),
+    ("2027-02-06", "Governorship and State Houses of Assembly elections", "Nigeria", "https://www.inecnigeria.org/elections/calendar", False),
+    ("2027-04-18", "Presidential election, first round", "France", "https://www.elections.interieur.gouv.fr/scrutins/lelection-presidentielle", True),
+    ("2027-05-02", "Presidential election, runoff", "France", "https://www.elections.interieur.gouv.fr/scrutins/lelection-presidentielle", True),
+    ("2027-06-06", "Federal midterm: Chamber of Deputies", "Mexico", "https://ine.mx/voto-y-elecciones/elecciones-2027/", True),
+    ("2027-08-07", "House and half-Senate election; date not yet set", "Australia", "https://www.aec.gov.au/media/2026/07-23.htm", True, "due Aug 2027 - May 2028"),
+    ("2027-10-24", "National elections (4th Sunday of October under the electoral code)", "Argentina", "https://www.electoral.gob.ar/nuevo/paginas/pdf/AE%20026-25.pdf", True, "Oct 24, 2027, set by law"),
+    ("2028-04-12", "National Assembly election (provisional)", "South Korea", "https://www.nec.go.kr/site/eng/02/10203000000002020070611.jsp", True),
+    ("2029-01-26", "Bundestag election; must fall between Jan 26 and Mar 25", "Germany", "https://www.bundeswahlleiterin.de/en/bundestagswahlen/2029.html", True, "Jan-Mar 2029"),
+    ("2029-08-15", "General election; must be held by this date", "United Kingdom", "https://www.electoralcommission.org.uk/about-us/our-plans-priorities-and-spending/corporate-plan-2025/6-2029/30/our-future-priorities", True, "by Aug 15, 2029"),
+    ("2029-10-15", "Next fixed federal election date (can be called earlier)", "Canada", "https://www.elections.ca/content.aspx?section=abo&dir=oec&document=p2&lang=e", True, "Oct 15, 2029"),
+]
+
+def _rows(items, today, world=False):
+    rows = []
+    for it in sorted(items, key=lambda x: x[0]):
+        d, what, where, url = it[:4]
+        g20 = it[4] if len(it) > 4 else True
+        label = it[5] if len(it) > 5 else None
+        dt = datetime.strptime(d, "%Y-%m-%d").date()
+        n = (dt - today).days
+        if n < 0: continue
+        if world and n > (365 if g20 else 90): continue
+        when = label or ("TODAY" if n == 0 else ("TOMORROW" if n == 1 else f"in {n} days"))
+        rows.append(f'<a class="er" href="{esc(url)}" rel="noopener"><span class="ed">{dt:%b %-d, %Y}</span> <b>{esc(where)}</b>: {esc(what)} <i>({esc(when)})</i></a>')
+    return rows
+
 def elections_html():
     today = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago"))).date()
-    rows = []
-    for d, what, where, url in sorted(ELECTIONS):
-        dt = datetime.strptime(d, "%Y-%m-%d").date()
-        if dt < today: continue
-        n = (dt - today).days
-        when = "TODAY" if n == 0 else ("TOMORROW" if n == 1 else f"in {n} days")
-        rows.append(f'<a class="er" href="{esc(url)}" rel="noopener"><span class="ed">{dt:%b %-d, %Y}</span> <b>{esc(where)}</b>: {esc(what)} <i>({when})</i></a>')
-    note = '<span style="display:block;font-weight:normal;font-size:11px;margin-top:6px">Dates from state election offices, usa.gov and the FEC (each line links to its source). Dates can change; past dates drop off automatically.</span>'
-    return ('<style>.er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>'
-            '<div class="media" style="column-count:1"><span class="mh">UPCOMING ELECTIONS</span>' + "\n".join(rows) + note + '</div>\n')
+    note = '<span style="display:block;font-weight:normal;font-size:11px;margin-top:6px">Dates come from official election authorities and government sites (each line links to its source). Dates can change; past dates drop off automatically. Other countries appear as their elections get close (G20 countries within a year).</span>'
+    def box(title, rows, tail=""):
+        return '<div class="media" style="column-count:1"><span class="mh">' + title + '</span>' + "\n".join(rows) + tail + '</div>\n'
+    world = _rows(WORLD_ELECTIONS, today, True)
+    out = '<style>.er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>'
+    out += box("UPCOMING ELECTIONS: UNITED STATES", _rows(ELECTIONS, today), "" if world else note)
+    if world: out += box("UPCOMING ELECTIONS: AROUND THE WORLD", world, note)
+    return out
 
 MAIN = {"file": "index.html", "nav": "NEWS", "title": "Capitol Notes", "logo": "CAPITOL NOTES",
         "media_title": CFG.get("elections_title", "CAMPAIGNS & CONGRESS"), "media_count": CFG.get("elections_count", 10),
