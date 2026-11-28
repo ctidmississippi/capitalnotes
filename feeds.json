@@ -160,7 +160,10 @@
  "block_sources": [
   "newsbreak",
   "msn.com",
-  "dailymail.co.uk"
+  "dailymail.co.uk",
+  "britannica.com",
+  "wikipedia.org",
+  "biography.com"
  ],
  "pages": [
   {
@@ -300,5 +303,5 @@
    }
   }
  ],
- "block_titles": "\\b(INEC|Tinubu|APC|PDP|Nigeria\\w*|Wike|Ogun|Kwara|Bauchi|Lagos|Abuja|COMELEC|Philippine\\w*|Barangay|Singapore|SG VP|Zimbabwe\\w*|Uganda\\w*)\\b|[\\U0001D400-\\U0001D7FF]"
+ "block_titles": "\\b(INEC|Tinubu|APC|PDP|Nigeria\\w*|Wike|Ogun|Kwara|Bauchi|Lagos|Abuja|COMELEC|Philippine\\w*|Barangay|Singapore|SG VP|Zimbabwe\\w*|Uganda\\w*)\\b|[\\U0001D400-\\U0001D7FF]|Birthday, Age|\\bBiography\\b"
 }
