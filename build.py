@@ -132,6 +132,8 @@ def build_page(page):
               .replace("{{MEDIA}}", "\n".join(link(g) for g in media))
               .replace("{{COL1}}", col(cols[0])).replace("{{COL2}}", col(cols[1])).replace("{{COL3}}", col(cols[2]))
               .replace("{{FOOT}}", f'{ct:%A, %B %-d, %Y} · updated {ct:%-I:%M %p} · {ok_total} of {n_total} feeds reporting. Headlines link to the original outlets.'))
+    if page["file"] == "index.html":
+        out = out.replace('<div class="media">', election_watch(used) + '<div class="media">', 1)
     if page["file"] == "campaigns.html":
         out = out.replace('<div class="foot">', elections_html() + '<div class="foot">')
     if ok_total == 0:
@@ -196,6 +198,30 @@ def elections_html():
     out = '<style>.er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>'
     out += box("UPCOMING ELECTIONS: UNITED STATES", _rows(ELECTIONS, today), "" if world else note)
     if world: out += box("UPCOMING ELECTIONS: AROUND THE WORLD", world, note)
+    return out
+
+def election_watch(used):
+    """On the main page, add a block per election happening within the next 5 days."""
+    today = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago"))).date()
+    seen, picks = set(), []
+    for us, lst in ((True, ELECTIONS), (False, WORLD_ELECTIONS)):
+        for it in lst:
+            n = (datetime.strptime(it[0], "%Y-%m-%d").date() - today).days
+            if 0 <= n <= 5 and it[2] not in seen:
+                seen.add(it[2]); picks.append((n, it[1], it[2], us))
+    picks.sort()
+    out = ""
+    for n, what, where, us in picks[:3]:
+        q = f'{where} {"US " if us else ""}{"runoff " if "runoff" in what.lower() else ""}election'
+        items, _, _ = load([{"q": q}])
+        gs = [g for g in cluster(items) if g["link"] not in used]
+        gs.sort(key=lambda g: (g["score"], g["when"]), reverse=True)
+        gs = gs[:6]
+        if not gs: continue
+        used.update(g["link"] for g in gs)
+        when = "TODAY" if n == 0 else ("TOMORROW" if n == 1 else f"IN {n} DAYS")
+        out += ('<div class="media" style="border-color:#c00"><span class="mh" style="background:#c00">ELECTION WATCH: '
+                + esc(where.upper()) + ", " + when + '</span>' + "\n".join(link(g) for g in gs) + '</div>\n')
     return out
 
 MAIN = {"file": "index.html", "nav": "NEWS", "title": "Capitol Notes", "logo": "CAPITOL NOTES",
