@@ -123,7 +123,7 @@ def build_page(page):
             if i in (4, 9): h.append("<hr>")
         return "\n".join(h)
     ct = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago")))
-    nav = " | ".join(f'<a href="{p["file"]}"{" class=cur" if p is page else ""}>{esc(p["nav"])}</a>' for p in PAGES) + ' | <a href="elections.html">ELECTIONS</a>'
+    nav = " | ".join(f'<a href="{p["file"]}"{" class=cur" if p is page else ""}>{esc(p["nav"])}</a>' for p in PAGES)
     out = open("template.html", encoding="utf-8").read()
     out = (out.replace("{{TITLE}}", esc(page["title"])).replace("{{LOGO}}", esc(page["logo"])).replace("{{NAV}}", nav)
               .replace("{{TL}}", "\n".join(link(g, upper=True) for g in tl))
@@ -132,6 +132,8 @@ def build_page(page):
               .replace("{{MEDIA}}", "\n".join(link(g) for g in media))
               .replace("{{COL1}}", col(cols[0])).replace("{{COL2}}", col(cols[1])).replace("{{COL3}}", col(cols[2]))
               .replace("{{FOOT}}", f'{ct:%A, %B %-d, %Y} · updated {ct:%-I:%M %p} · {ok_total} of {n_total} feeds reporting. Headlines link to the original outlets.'))
+    if page["file"] == "campaigns.html":
+        out = out.replace('<div class="foot">', elections_html() + '<div class="foot">')
     if ok_total == 0:
         print("all feeds failed for", page["file"], "- leaving it untouched", file=sys.stderr); return False
     open(page["file"], "w", encoding="utf-8").write(out)
@@ -154,9 +156,8 @@ ELECTIONS = [
     ("2028-11-07", "U.S. presidential election", "Nationwide", "https://www.usa.gov/presidential-election-process"),
 ]
 
-def build_elections():
-    ct = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago")))
-    today = ct.date()
+def elections_html():
+    today = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago"))).date()
     rows = []
     for d, what, where, url in sorted(ELECTIONS):
         dt = datetime.strptime(d, "%Y-%m-%d").date()
@@ -164,15 +165,9 @@ def build_elections():
         n = (dt - today).days
         when = "TODAY" if n == 0 else ("TOMORROW" if n == 1 else f"in {n} days")
         rows.append(f'<a class="er" href="{esc(url)}" rel="noopener"><span class="ed">{dt:%b %-d, %Y}</span> <b>{esc(where)}</b>: {esc(what)} <i>({when})</i></a>')
-    nav = " | ".join(f'<a href="{p["file"]}">{esc(p["nav"])}</a>' for p in PAGES) + ' | <a href="elections.html" class=cur>ELECTIONS</a>'
-    tpl = open("template.html", encoding="utf-8").read()
-    head = tpl[:tpl.index('<div class="tl">')].replace("{{TITLE}}", "Capitol Notes - Upcoming Elections")
-    head = head.replace("</style>", ".er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>")
-    body = (f'<div class="logo">CAPITOL NOTES</div><div class="nav">{nav}</div>'
-            f'<div class="media" style="column-count:1"><span class="mh">UPCOMING ELECTIONS</span>' + "\n".join(rows) + '</div>'
-            f'<div class="foot">Dates come from state election offices, usa.gov and the FEC; each line links to its source. Dates can change, so check your state election office. Updated {ct:%B %-d, %Y}. Past dates drop off automatically.</div></body></html>')
-    open("elections.html", "w", encoding="utf-8").write(head + body)
-    print("built elections.html", len(rows), "upcoming")
+    note = '<span style="display:block;font-weight:normal;font-size:11px;margin-top:6px">Dates from state election offices, usa.gov and the FEC (each line links to its source). Dates can change; past dates drop off automatically.</span>'
+    return ('<style>.er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>'
+            '<div class="media" style="column-count:1"><span class="mh">UPCOMING ELECTIONS</span>' + "\n".join(rows) + note + '</div>\n')
 
 MAIN = {"file": "index.html", "nav": "NEWS", "title": "Capitol Notes", "logo": "CAPITOL NOTES",
         "media_title": CFG.get("elections_title", "CAMPAIGNS & CONGRESS"), "media_count": CFG.get("elections_count", 10),
@@ -182,7 +177,6 @@ PAGES = [MAIN] + CFG.get("pages", [])
 
 def main():
     results = [build_page(p) for p in PAGES]
-    build_elections()
     if not any(results): sys.exit("every page failed; nothing was updated")
 
 if __name__ == "__main__":
