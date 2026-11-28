@@ -123,7 +123,7 @@ def build_page(page):
             if i in (4, 9): h.append("<hr>")
         return "\n".join(h)
     ct = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago")))
-    nav = " | ".join(f'<a href="{p["file"]}"{" class=cur" if p is page else ""}>{esc(p["nav"])}</a>' for p in PAGES)
+    nav = " | ".join(f'<a href="{p["file"]}"{" class=cur" if p is page else ""}>{esc(p["nav"])}</a>' for p in PAGES) + ' | <a href="elections.html">ELECTIONS</a>'
     out = open("template.html", encoding="utf-8").read()
     out = (out.replace("{{TITLE}}", esc(page["title"])).replace("{{LOGO}}", esc(page["logo"])).replace("{{NAV}}", nav)
               .replace("{{TL}}", "\n".join(link(g, upper=True) for g in tl))
@@ -138,6 +138,42 @@ def build_page(page):
     print("built", page["file"], ct.isoformat(), "feeds", ok_total, "/", n_total)
     return True
 
+ELECTIONS = [
+    ("2026-12-01", "Georgia General/Special Election Runoff", "Georgia", "https://sos.ga.gov/sites/default/files/forms/2026%20Election%20Calendar%20Summary.pdf"),
+    ("2026-12-01", "General/Special Election Runoff (judges, school boards)", "Mississippi", "https://www.sos.ms.gov/content/documents/elections/2026%20Elections%20Calendar.pdf"),
+    ("2026-12-12", "Local runoff elections from the Nov. 3 uniform date", "Texas", "https://www.sos.texas.gov/elections/laws/advisory2026-27-dec-12-runoff-election-law-calendar.shtml"),
+    ("2027-02-06", "Special primary: state House districts 77 and 103", "Louisiana", "https://www.sos.la.gov/elections-voting/ways-to-vote"),
+    ("2027-05-18", "Primary election", "Kentucky", "https://elect.ky.gov/Voters/Pages/Voting-In-Person-and-By-Mail.aspx"),
+    ("2027-08-03", "Primary election", "Mississippi", "https://www.sos.ms.gov/sites/default/files/publications/State%20&%20County%20Officials_2026.pdf"),
+    ("2027-08-31", "Primary runoff election", "Mississippi", "https://www.sos.ms.gov/sites/default/files/publications/State%20&%20County%20Officials_2026.pdf"),
+    ("2027-10-09", "Gubernatorial primary (dates subject to change by legislature)", "Louisiana", "https://www.sos.la.gov/media/byfpyc5f/elections-calendar-2027.pdf"),
+    ("2027-11-02", "General election", "Kentucky", "https://vrsws.sos.ky.gov/ovrweb/govoteky/"),
+    ("2027-11-02", "General election (statewide offices)", "Mississippi", "https://www.sos.ms.gov/sites/default/files/publications/State%20&%20County%20Officials_2026.pdf"),
+    ("2027-11-20", "General election (dates subject to change by legislature)", "Louisiana", "https://www.sos.la.gov/media/byfpyc5f/elections-calendar-2027.pdf"),
+    ("2027-11-30", "General runoff election", "Mississippi", "https://www.sos.ms.gov/sites/default/files/publications/State%20&%20County%20Officials_2026.pdf"),
+    ("2028-11-07", "U.S. presidential election", "Nationwide", "https://www.usa.gov/presidential-election-process"),
+]
+
+def build_elections():
+    ct = datetime.now(ZoneInfo(CFG.get("timezone", "America/Chicago")))
+    today = ct.date()
+    rows = []
+    for d, what, where, url in sorted(ELECTIONS):
+        dt = datetime.strptime(d, "%Y-%m-%d").date()
+        if dt < today: continue
+        n = (dt - today).days
+        when = "TODAY" if n == 0 else ("TOMORROW" if n == 1 else f"in {n} days")
+        rows.append(f'<a class="er" href="{esc(url)}" rel="noopener"><span class="ed">{dt:%b %-d, %Y}</span> <b>{esc(where)}</b>: {esc(what)} <i>({when})</i></a>')
+    nav = " | ".join(f'<a href="{p["file"]}">{esc(p["nav"])}</a>' for p in PAGES) + ' | <a href="elections.html" class=cur>ELECTIONS</a>'
+    tpl = open("template.html", encoding="utf-8").read()
+    head = tpl[:tpl.index('<div class="tl">')].replace("{{TITLE}}", "Capitol Notes - Upcoming Elections")
+    head = head.replace("</style>", ".er{margin:0 0 10px}.ed{display:inline-block;min-width:110px;color:#c00}</style>")
+    body = (f'<div class="logo">CAPITOL NOTES</div><div class="nav">{nav}</div>'
+            f'<div class="media" style="column-count:1"><span class="mh">UPCOMING ELECTIONS</span>' + "\n".join(rows) + '</div>'
+            f'<div class="foot">Dates come from state election offices, usa.gov and the FEC; each line links to its source. Dates can change, so check your state election office. Updated {ct:%B %-d, %Y}. Past dates drop off automatically.</div></body></html>')
+    open("elections.html", "w", encoding="utf-8").write(head + body)
+    print("built elections.html", len(rows), "upcoming")
+
 MAIN = {"file": "index.html", "nav": "NEWS", "title": "Capitol Notes", "logo": "CAPITOL NOTES",
         "media_title": CFG.get("elections_title", "CAMPAIGNS & CONGRESS"), "media_count": CFG.get("elections_count", 10),
         "column_count": CFG.get("column_count", 15), "sections": CFG["sections"],
@@ -146,6 +182,7 @@ PAGES = [MAIN] + CFG.get("pages", [])
 
 def main():
     results = [build_page(p) for p in PAGES]
+    build_elections()
     if not any(results): sys.exit("every page failed; nothing was updated")
 
 if __name__ == "__main__":
