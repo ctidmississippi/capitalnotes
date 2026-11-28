@@ -214,7 +214,7 @@ def election_watch(used):
     for n, what, where, us in picks[:3]:
         q = f'{where} {"US " if us else ""}{"runoff " if "runoff" in what.lower() else ""}election'
         items, _, _ = load([{"q": q}])
-        gs = [g for g in cluster(items) if g["link"] not in used]
+        gs = [g for g in cluster(items) if g["link"] not in used and where.lower() in g["title"].lower()]
         gs.sort(key=lambda g: (g["score"], g["when"]), reverse=True)
         gs = gs[:6]
         if not gs: continue
